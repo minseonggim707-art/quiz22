@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>국악기 분류하기 퀴즈</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 450px;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        h1 { color: #333; margin-bottom: 30px; }
+        .hidden { display: none !important; }
+        
+        /* 버튼 스타일 */
+        button {
+            padding: 15px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .start-btn {
+            background-color: #4CAF50;
+            color: white;
+            font-size: 18px;
+        }
+        .start-btn:hover { background-color: #45a049; }
+        
+        /* 퀴즈 화면 스타일 */
+        .progress {
+            width: 100%;
+            text-align: right;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        .image-box {
+            width: 400px;
+            height: 300px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fafafa;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+        .image-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .image-box .fallback-text {
+            font-size: 18px;
+            color: #999;
+            font-weight: bold;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+        }
+        .quiz-btn {
+            flex: 1;
+            background-color: #2196F3;
+            color: white;
+            max-width: 120px;
+        }
+        .quiz-btn:hover { background-color: #0b7dda; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="start-screen">
+            <h1>국악기 분류 게임</h1>
+            <button class="start-btn" onclick="startGame()">게임 시작하기</button>
+        </div>
+
+        <div id="quiz-screen" class="hidden" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+            <div class="progress" id="progress-label">문항: 1 / 6 | 점수: 0점</div>
+            <div class="image-box" id="image-box">
+                </div>
+            <div class="btn-group">
+                <button class="quiz-btn" onclick="checkAnswer('관악기')">관악기</button>
+                <button class="quiz-btn" onclick="checkAnswer('현악기')">현악기</button>
+                <button class="quiz-btn" onclick="checkAnswer('타악기')">타악기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 원본 문제 데이터 목록 (이미지 파일명 대소문자 확인 필수!)
+        const originalQuizData = [
+            { name: "단소", image: "danso.JPG", type: "관악기" },
+            { name: "태평소", image: "taepyeongso.JPG", type: "관악기" },
+            { name: "해금", image: "haegeum.JPG", type: "현악기" },
+            { name: "가야금", image: "gayageum.JPG", type: "현악기" },
+            { name: "장구", image: "janggu.JPG", type: "타악기" },
+            { name: "괭과리", image: "kkwaenggwari.JPG", type: "타악기" }
+        ];
+
+        let quizData = [];
+        let currentProperties = { score: 0, currentIndex: 0 };
+
+        // 배열을 랜덤하게 섞는 함수 (Fisher-Yates Shuffle)
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 게임 시작
+        function startGame() {
+            currentProperties.score = 0;
+            currentProperties.currentIndex = 0;
+            
+            // 문제 순서 무작위 셔플
+            quizData = shuffle([...originalQuizData]);
+
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            
+            loadQuestion();
+        }
+
+        // 문제 로드
+        function loadQuestion() {
+            if (currentProperties.currentIndex < quizData.length) {
+                const currentQuiz = quizData[currentProperties.currentIndex];
+                
+                // 진행도 및 점수 업데이트
+                document.getElementById("progress-label").innerText = 
+                    `문항: ${currentProperties.currentIndex + 1} / ${quizData.length}  |  점수: ${currentProperties.score}점`;
+                
+                // 이미지 레이블 영역 업데이트
+                const imageBox = document.getElementById("image-box");
+                imageBox.innerHTML = ''; 
+                
+                const img = document.createElement("img");
+                img.src = currentQuiz.image;
+                img.alt = currentQuiz.name;
+                
+                // 이미지가 없을 경우 이름 대체 표시
+                img.onerror = function() {
+                    imageBox.innerHTML = `<div class="fallback-text">[이미지 미검출]<br>${currentQuiz.name}</div>`;
+                };
+                
+                imageBox.appendChild(img);
+            } else {
+                showResult();
+            }
+        }
+
+        // 정답 체크
+        function checkAnswer(chosenType) {
+            const currentQuiz = quizData[currentProperties.currentIndex];
+            const correctType = currentQuiz.type;
+            
+            if (chosenType === correctType) {
+                alert(`맞았습니다!\n'${currentQuiz.name}'은(는) ${correctType}가 맞습니다.`);
+                currentProperties.score += 10;
+            } else {
+                alert(`틀렸습니다!\n'${currentQuiz.name}'은(는) ${correctType}입니다.`);
+            }
+            
+            currentProperties.currentIndex++;
+            loadQuestion();
+        }
+
+        // 결과 확인
+        function showResult() {
+            const maxScore = quizData.length * 10;
+            alert(`게임이 끝났습니다!\n\n최종 점수: ${currentProperties.score} / ${maxScore} 점`);
+            
+            // 시작 화면으로 복귀
+            document.getElementById("quiz-screen").classList.add("hidden");
+            document.getElementById("start-screen").classList.remove("hidden");
+        }
+    </script>
+</body>
+</html>
